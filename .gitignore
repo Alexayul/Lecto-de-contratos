@@ -1,0 +1,12 @@
+# Python compilado
+__pycache__/
+backend/__pycache__/
+*.pyc
+
+# Entornos virtuales (por si creas uno después)
+venv/
+.venv/
+env/
+
+# Variables de entorno (si usas un archivo .env para claves o rutas)
+.env

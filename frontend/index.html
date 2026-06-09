@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexScan Bolivia — Lector de Contratos de Arrendamiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0d0f14; --surface:#13161e; --surface2:#1a1e29;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+  --text:#e8eaf0; --muted:#7a7f94;
+  --accent:#c8a96e; --accent2:#e8c98a;
+  --red:#e05c5c; --yellow:#d4a843; --green:#4caf82; --blue:#5b8dd9;
+  --radius:12px; --radius-sm:8px;
+}
+body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; font-size:15px; min-height:100vh; overflow-x:hidden; }
+body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; }
+
+/* NAV */
+nav { display:flex; align-items:center; justify-content:space-between; padding:18px 40px; border-bottom:1px solid var(--border); position:relative; z-index:10; }
+.logo { font-family:'DM Serif Display',serif; font-size:22px; color:var(--accent); display:flex; align-items:center; gap:10px; }
+.logo-icon { width:34px; height:34px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--bg); font-size:16px; }
+.nav-right { display:flex; align-items:center; gap:10px; }
+.nav-tag { font-size:12px; color:var(--muted); border:1px solid var(--border2); border-radius:20px; padding:4px 12px; }
+.bo-flag { font-size:18px; }
+
+/* HERO */
+.hero { text-align:center; padding:72px 40px 52px; position:relative; z-index:1; }
+.hero-eyebrow { display:inline-block; font-size:12px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); border:1px solid rgba(200,169,110,.3); background:rgba(200,169,110,.07); padding:5px 16px; border-radius:20px; margin-bottom:22px; }
+.hero h1 { font-family:'DM Serif Display',serif; font-size:clamp(34px,5vw,58px); line-height:1.1; color:var(--text); max-width:680px; margin:0 auto 18px; }
+.hero h1 em { font-style:italic; color:var(--accent); }
+.hero p { color:var(--muted); font-size:16px; max-width:500px; margin:0 auto 44px; line-height:1.7; }
+
+/* UPLOAD ZONE */
+.upload-zone { max-width:660px; margin:0 auto; border:1.5px dashed var(--border2); border-radius:var(--radius); background:var(--surface); padding:44px 36px; text-align:center; cursor:pointer; transition:border-color .2s,background .2s; }
+.upload-zone:hover,.upload-zone.drag { border-color:var(--accent); background:var(--surface2); }
+.upload-icon { width:52px; height:52px; border-radius:14px; background:rgba(200,169,110,.1); border:1px solid rgba(200,169,110,.2); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; font-size:22px; color:var(--accent); }
+.upload-zone h3 { font-size:16px; margin-bottom:5px; }
+.upload-zone p { color:var(--muted); font-size:13px; }
+.upload-zone input { display:none; }
+.file-types { display:flex; justify-content:center; gap:8px; margin-top:18px; }
+.file-type { font-size:11px; font-weight:500; padding:3px 10px; border-radius:6px; background:var(--surface2); border:1px solid var(--border2); color:var(--muted); }
+.or-sep { display:flex; align-items:center; gap:14px; max-width:660px; margin:18px auto; color:var(--muted); font-size:13px; }
+.or-sep::before,.or-sep::after { content:''; flex:1; height:1px; background:var(--border); }
+.text-input-wrap { max-width:660px; margin:0 auto; }
+textarea { width:100%; background:var(--surface); border:1px solid var(--border2); border-radius:var(--radius); color:var(--text); font-family:'DM Sans',sans-serif; font-size:13px; padding:16px; resize:vertical; min-height:130px; outline:none; transition:border-color .2s; line-height:1.6; }
+textarea:focus { border-color:var(--accent); }
+textarea::placeholder { color:var(--muted); }
+.controls { max-width:660px; margin:14px auto 0; }
+.btn-analyze { width:100%; background:var(--accent); color:var(--bg); border:none; border-radius:var(--radius-sm); padding:13px 28px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:background .2s,transform .1s; }
+.btn-analyze:hover { background:var(--accent2); }
+.btn-analyze:active { transform:scale(.98); }
+.btn-analyze:disabled { opacity:.45; cursor:not-allowed; }
+.features { display:flex; justify-content:center; gap:0; max-width:660px; margin:32px auto 0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.feature { flex:1; padding:14px; text-align:center; border-right:1px solid var(--border); }
+.feature:last-child { border-right:none; }
+.feature i { font-size:18px; color:var(--accent); margin-bottom:5px; display:block; }
+.feature span { font-size:11px; color:var(--muted); }
+
+/* ── LOADING / PROGRESS ── */
+#loading { display:none; max-width:660px; margin:0 auto; padding:40px 40px 20px; position:relative; z-index:1; }
+.progress-header { display:flex; align-items:center; gap:14px; margin-bottom:28px; }
+.progress-spinner { width:36px; height:36px; border:2px solid var(--border2); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; flex-shrink:0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.progress-title { font-family:'DM Serif Display',serif; font-size:20px; }
+.progress-step { font-size:13px; color:var(--muted); margin-top:3px; min-height:20px; }
+
+/* CONTADORES EN VIVO */
+.live-counters { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+.counter-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; }
+.counter-label { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.counter-value { font-family:'DM Serif Display',serif; font-size:36px; color:var(--text); line-height:1; }
+.counter-value.has-findings { color:var(--yellow); }
+
+/* LOG DE HALLAZGOS EN VIVO */
+.live-log { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.live-log-title { font-size:12px; font-weight:500; color:var(--muted); padding:10px 16px; border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:.08em; }
+.live-log-body { max-height:180px; overflow-y:auto; padding:8px 0; }
+.log-item { display:flex; align-items:flex-start; gap:10px; padding:7px 16px; font-size:12px; color:var(--muted); line-height:1.5; border-bottom:0.5px solid var(--border); }
+.log-item:last-child { border-bottom:none; }
+.log-item.finding { color:var(--yellow); }
+.log-item.finding i { color:var(--yellow); }
+.log-item i { font-size:14px; flex-shrink:0; margin-top:1px; }
+.log-item.done { color:var(--green); }
+.log-item.done i { color:var(--green); }
+
+/* ERROR */
+#error-box { display:none; max-width:660px; margin:0 auto; padding:0 40px; position:relative; z-index:1; }
+.error-inner { background:rgba(224,92,92,.08); border:1px solid rgba(224,92,92,.2); border-radius:var(--radius); padding:18px 22px; display:flex; align-items:flex-start; gap:10px; color:var(--red); font-size:14px; line-height:1.6; }
+.error-inner i { font-size:18px; flex-shrink:0; margin-top:2px; }
+
+/* ── RESULTS ── */
+#results { display:none; max-width:860px; margin:0 auto; padding:0 40px 80px; position:relative; z-index:1; }
+.results-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; padding-bottom:22px; border-bottom:1px solid var(--border); }
+.results-header h2 { font-family:'DM Serif Display',serif; font-size:26px; }
+.btn-reset { font-size:13px; color:var(--muted); background:none; border:1px solid var(--border2); border-radius:var(--radius-sm); padding:8px 14px; cursor:pointer; display:flex; align-items:center; gap:6px; transition:color .2s; }
+.btn-reset:hover { color:var(--text); }
+
+/* Stats strip */
+.stats-strip { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:24px; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 18px; text-align:center; }
+.stat-label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:5px; }
+.stat-value { font-family:'DM Serif Display',serif; font-size:28px; }
+
+.risk-global { display:flex; align-items:center; gap:18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 22px; margin-bottom:24px; }
+.risk-circle { width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.risk-circle.bajo  { background:rgba(76,175,130,.15); color:var(--green); border:2px solid rgba(76,175,130,.3); }
+.risk-circle.medio { background:rgba(212,168,67,.15); color:var(--yellow); border:2px solid rgba(212,168,67,.3); }
+.risk-circle.alto  { background:rgba(224,92,92,.15); color:var(--red); border:2px solid rgba(224,92,92,.3); }
+.risk-label { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin-bottom:3px; }
+.risk-value { font-family:'DM Serif Display',serif; font-size:20px; }
+.risk-just  { font-size:13px; color:var(--muted); line-height:1.5; margin-top:3px; }
+
+.summary-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; margin-bottom:24px; }
+.card-head { font-size:12px; font-weight:500; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.card-head i { font-size:15px; }
+.summary-card p { color:var(--text); line-height:1.75; font-size:14px; }
+
+.section-title { font-family:'DM Serif Display',serif; font-size:20px; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+.count-badge { font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; background:var(--surface2); color:var(--muted); border-radius:20px; padding:2px 10px; }
+
+.alert-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:10px; overflow:hidden; transition:border-color .2s; }
+.alert-card:hover { border-color:var(--border2); }
+.alert-header { display:flex; align-items:center; gap:10px; padding:14px 18px; cursor:pointer; }
+.level-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.level-dot.alto  { background:var(--red); box-shadow:0 0 7px rgba(224,92,92,.5); }
+.level-dot.medio { background:var(--yellow); box-shadow:0 0 7px rgba(212,168,67,.4); }
+.level-dot.bajo  { background:var(--blue); }
+.alert-criterio { font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); flex:1; }
+.alert-nivel { font-size:11px; font-weight:500; padding:2px 9px; border-radius:20px; flex-shrink:0; }
+.alert-nivel.alto  { background:rgba(224,92,92,.12); color:var(--red); }
+.alert-nivel.medio { background:rgba(212,168,67,.12); color:var(--yellow); }
+.alert-nivel.bajo  { background:rgba(91,141,217,.12); color:var(--blue); }
+.alert-chevron { color:var(--muted); font-size:13px; transition:transform .2s; }
+.alert-card.open .alert-chevron { transform:rotate(180deg); }
+.alert-body { display:none; padding:0 18px 18px; }
+.alert-card.open .alert-body { display:block; }
+.clausula-original { font-size:13px; color:var(--muted); line-height:1.65; border-left:2px solid var(--border2); padding:8px 12px; margin-bottom:12px; font-style:italic; }
+.fragmento-clave { background:rgba(224,92,92,.15); color:var(--red); border-radius:3px; padding:1px 4px; font-style:normal; font-size:12px; }
+.explicacion { font-size:14px; color:var(--text); line-height:1.72; margin-bottom:12px; }
+.pregunta-neg { background:var(--surface2); border-radius:var(--radius-sm); padding:10px 13px; font-size:13px; color:var(--accent); display:flex; align-items:flex-start; gap:7px; line-height:1.5; }
+.pregunta-neg i { font-size:14px; flex-shrink:0; margin-top:1px; }
+
+.questions-section { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; margin:24px 0; }
+.q-item { display:flex; align-items:flex-start; gap:9px; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px; color:var(--text); line-height:1.6; }
+.q-item:last-child { border-bottom:none; }
+.q-item i { color:var(--accent); font-size:15px; flex-shrink:0; margin-top:2px; }
+.warning-box { display:flex; align-items:flex-start; gap:10px; background:rgba(212,168,67,.07); border:1px solid rgba(212,168,67,.2); border-radius:var(--radius); padding:14px 18px; font-size:13px; color:var(--muted); line-height:1.6; }
+.warning-box i { color:var(--yellow); font-size:16px; flex-shrink:0; margin-top:1px; }
+.empty-state { text-align:center; padding:44px 24px; }
+.empty-state i { font-size:36px; color:var(--green); margin-bottom:10px; display:block; }
+.empty-state h3 { font-size:17px; margin-bottom:7px; }
+.empty-state p { color:var(--muted); font-size:14px; }
+
+.ley-tag { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--blue); background:rgba(91,141,217,.08); border:1px solid rgba(91,141,217,.2); border-radius:var(--radius-sm); padding:7px 11px; margin-bottom:10px; }
+.ley-tag i { font-size:13px; flex-shrink:0; }
+
+@media (max-width:600px) {
+  nav { padding:14px 18px; }
+  .hero { padding:44px 18px 36px; }
+  #loading, #results { padding-left:18px; padding-right:18px; }
+  .live-counters { grid-template-columns:1fr 1fr; }
+  .stats-strip { grid-template-columns:1fr; }
+  .features { flex-direction:column; }
+  .feature { border-right:none; border-bottom:1px solid var(--border); }
+  .feature:last-child { border-bottom:none; }
+}
+
+.file-preview-area { max-width:800px; margin:14px auto 0; display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.file-preview-area img { width:120px; height:120px; object-fit:cover; border-radius:var(--radius-sm); border:1px solid var(--border2); background:var(--surface); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon"><i class="ti ti-file-search"></i></div>
+    LexScan
+  </div>
+  <div class="nav-right">
+    <span class="bo-flag">🇧🇴</span>
+    <span class="nav-tag">Bolivia · Contratos de arrendamiento</span>
+  </div>
+</nav>
+
+<main>
+<!-- ── UPLOAD ── -->
+<div id="upload-section">
+  <div class="hero">
+    <span class="hero-eyebrow">Análisis Inmediato · Ollama Local</span>
+    <h1>Entiende lo que <em>firmas</em> antes de hacerlo</h1>
+    <p>Sube tu contrato de arrendamiento. Nuestro modelo local detectará cláusulas ambiguas, asimétricas y abusivas según la normativa de alquileres en Bolivia.</p>
+
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon"><i class="ti ti-camera"></i></div>
+      <h3 id="upload-title">Arrastra tus fotos o documentos aquí</h3>
+      <p id="upload-sub">o haz clic para seleccionar archivos</p>
+      <input type="file" id="file-input" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp,.bmp" multiple>
+      <div class="file-types">
+        <span class="file-type">PDF</span>
+        <span class="file-type">DOCX</span>
+        <span class="file-type">TXT</span>
+        <span class="file-type">JPG</span>
+        <span class="file-type">PNG</span>
+        <span class="file-type">WebP</span>
+      </div>
+    </div>
+
+    <div class="or-sep">o pega el texto directamente</div>
+    <div class="text-input-wrap">
+      <textarea id="texto-directo" placeholder="Pega aquí el texto de tu contrato de arrendamiento..."></textarea>
+    </div>
+    <div class="controls">
+      <button class="btn-analyze" id="btn-analyze" onclick="iniciarAnalisis()">
+        <i class="ti ti-scan"></i> Analizar contrato
+      </button>
+    </div>
+
+    <div class="features">
+      <div class="feature"><i class="ti ti-lock"></i><span>100% Privado<br>Ollama Local</span></div>
+      <div class="feature"><i class="ti ti-gavel"></i><span>Ley Inquilinato<br>y N° 1342</span></div>
+      <div class="feature"><i class="ti ti-language"></i><span>Lenguaje<br>cotidiano</span></div>
+      <div class="feature"><i class="ti ti-shield-check"></i><span>6 criterios<br>de riesgo</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ERROR ── -->
+<div id="error-box">
+  <div class="error-inner">
+    <i class="ti ti-alert-circle"></i>
+    <div><strong>Error al analizar</strong><br><span id="error-msg"></span></div>
+  </div>
+</div>
+
+<!-- ── LOADING CON PROGRESO EN VIVO ── -->
+<div id="loading">
+  <div class="progress-header">
+    <div class="progress-spinner"></div>
+    <div>
+      <p class="progress-title">Analizando tu contrato…</p>
+      <p class="progress-step" id="progress-step">Iniciando análisis</p>
+    </div>
+  </div>
+
+  <div class="live-counters">
+    <div class="counter-card">
+      <div class="counter-label"><i class="ti ti-eye" style="font-size:13px"></i>Cláusulas analizadas</div>
+      <div class="counter-value" id="cnt-clausulas">0</div>
+    </div>
+    <div class="counter-card">
+      <div class="counter-label"><i class="ti ti-alert-triangle" style="font-size:13px"></i>Hallazgos hasta ahora</div>
+      <div class="counter-value" id="cnt-hallazgos">0</div>
+    </div>
+  </div>
+
+  <div class="live-log">
+    <div class="live-log-title"><i class="ti ti-terminal-2" style="font-size:12px;margin-right:5px"></i>Registro en tiempo real</div>
+    <div class="live-log-body" id="log-body">
+      <div class="log-item"><i class="ti ti-loader"></i>Iniciando pipeline de análisis…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESULTS ── -->
+<div id="results">
+  <div class="results-header">
+    <h2>Resultado del análisis</h2>
+    <button class="btn-reset" onclick="resetear()">
+      <i class="ti ti-arrow-left"></i> Analizar otro
+    </button>
+  </div>
+
+  <div class="stats-strip" id="stats-strip"></div>
+  <div class="risk-global" id="risk-global"></div>
+  <div class="summary-card" id="summary-card"></div>
+  <div id="alertas-section"></div>
+  <div class="questions-section" id="questions-section" style="display:none"></div>
+  <div class="warning-box" id="warning-box"></div>
+</div>
+</main>
+
+<script>
+const API = window.location.protocol.startsWith('http')
+  ? window.location.origin
+  : 'http://localhost:8001';
+let archivosSeleccionados = null;
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if (e.dataTransfer.files.length) seleccionarArchivos(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) seleccionarArchivos(fileInput.files); });
+
+function seleccionarArchivos(lista) {
+  archivosSeleccionados = Array.from(lista);
+  const nombres = archivosSeleccionados.map(f => f.name).join(', ');
+  const totalMB = (archivosSeleccionados.reduce((s,f)=>s+f.size,0)/1024/1024).toFixed(1);
+  document.getElementById('upload-title').textContent = nombres;
+  const esImagen = archivosSeleccionados.some(f => f.type.startsWith('image/'));
+  document.getElementById('upload-sub').textContent = `${archivosSeleccionados.length} archivo(s) · ${totalMB} MB ${esImagen ? '· OCR activado' : ''} — listo para analizar`;
+  document.getElementById('texto-directo').value = '';
+  mostrarPreview();
+}
+
+function mostrarPreview() {
+  let preview = document.getElementById('file-preview-area');
+  if (!preview) {
+    preview = document.createElement('div');
+    preview.id = 'file-preview-area';
+    preview.className = 'file-preview-area';
+    fileInput.parentNode.appendChild(preview);
+  }
+  preview.innerHTML = '';
+  archivosSeleccionados.forEach((f, idx) => {
+    if (f.type.startsWith('image/')) {
+      const url = URL.createObjectURL(f);
+      const img = document.createElement('img');
+      img.src = url;
+      preview.appendChild(img);
+    }
+  });
+  if (preview.childElementCount === 0) preview.innerHTML = '';
+}
+
+function limpiarSeleccion() {
+  archivosSeleccionados = null;
+  const preview = document.getElementById('file-preview-area');
+  if (preview) preview.innerHTML = '';
+}
+
+async function iniciarAnalisis() {
+  const texto = document.getElementById('texto-directo').value.trim();
+  if (!archivosSeleccionados && texto.length < 100) {
+    mostrarError('Por favor sube al menos una foto o documento, o pega el texto del contrato (mínimo 100 caracteres).');
+    return;
+  }
+  ocultarError();
+  document.getElementById('upload-section').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('btn-analyze').disabled = true;
+  resetContadores();
+
+  try {
+    let response;
+    if (archivosSeleccionados) {
+      const fd = new FormData();
+      archivosSeleccionados.forEach(f => fd.append('archivos', f));
+      response = await fetch(`${API}/analizar-archivo-stream`, { method:'POST', body:fd });
+    } else {
+      response = await fetch(`${API}/analizar-stream`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ texto })
+      });
+    }
+
+    if (!response.ok) {
+      let errText = await response.text();
+      let detalle;
+      try { detalle = JSON.parse(errText).detail; } catch { detalle = errText || 'Error del servidor'; }
+      throw new Error(typeof detalle === 'string' ? detalle : 'Error del servidor');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let unparsedBuffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done && !unparsedBuffer) break;
+
+      if (value) {
+        unparsedBuffer += decoder.decode(value, { stream: true });
+      }
+
+      let lines = unparsedBuffer.split(/\r?\n/);
+      unparsedBuffer = done ? '' : lines.pop();
+
+      for (let line of lines) {
+        line = line.trim();
+        if (!line || !line.startsWith('data: ')) continue;
+
+        const jsonString = line.slice(6).trim();
+        if (!jsonString) continue;
+
+        try {
+          const msg = JSON.parse(jsonString);
+          if (msg.tipo === 'progreso') {
+            manejarProgreso(msg);
+          } else if (msg.tipo === 'resultado') {
+            document.getElementById('loading').style.display = 'none';
+            mostrarResultados(msg.data);
+            if (done) return;
+          } else if (msg.tipo === 'error') {
+            throw new Error(msg.mensaje);
+          }
+        } catch(parseErr) {
+          console.warn("Fallo al procesar línea de datos:", jsonString, parseErr);
+        }
+      }
+      if (done) break;
+    }
+
+  } catch(err) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('upload-section').style.display = 'block';
+    mostrarError(`Ocurrió un inconveniente con el análisis local.<br><small>${err.message}</small>`);
+  } finally {
+    document.getElementById('btn-analyze').disabled = false;
+  }
+}
+
+function resetContadores() {
+  document.getElementById('cnt-clausulas').textContent = '0';
+  document.getElementById('cnt-hallazgos').textContent = '0';
+  document.getElementById('cnt-clausulas').classList.remove('has-findings');
+  document.getElementById('cnt-hallazgos').classList.remove('has-findings');
+  document.getElementById('log-body').innerHTML = '<div class="log-item"><i class="ti ti-loader"></i>Conectando con el pipeline local…</div>';
+  document.getElementById('progress-step').textContent = 'Iniciando análisis';
+}
+
+function manejarProgreso(msg) {
+  const cntC = document.getElementById('cnt-clausulas');
+  const cntH = document.getElementById('cnt-hallazgos');
+  const paso = document.getElementById('progress-step');
+  const logBody = document.getElementById('log-body');
+
+  if(msg.clausulas !== undefined) cntC.textContent = msg.clausulas;
+  if(msg.hallazgos !== undefined) {
+    cntH.textContent = msg.hallazgos;
+    if (parseInt(msg.hallazgos) > 0) cntH.classList.add('has-findings');
+  }
+  
+  if(msg.paso) {
+    paso.textContent = msg.paso;
+    const esHallazgo = msg.paso.includes('⚠') || msg.paso.toLowerCase().includes('hallazgo') || msg.paso.toLowerCase().includes('alerta');
+    const esDone = msg.paso.includes('✓') || msg.paso.toLowerCase().includes('completado');
+    const div = document.createElement('div');
+    div.className = 'log-item' + (esHallazgo ? ' finding' : '') + (esDone ? ' done' : '');
+    const icon = esHallazgo ? 'ti-alert-triangle' : esDone ? 'ti-circle-check' : 'ti-point';
+    div.innerHTML = `<i class="ti ${icon}"></i><span>${msg.paso}</span>`;
+    logBody.appendChild(div);
+    logBody.scrollTop = logBody.scrollHeight;
+  }
+}
+
+function mostrarResultados(data) {
+  // Manejo de variaciones en la estructura devuelta por Ollama
+  const alertas = data.alertas || [];
+  const resumen = data.resumen || {};
+  const clausulas_analizadas = data.clausulas_analizadas || alertas.length || '—';
+  const total_alertas = data.total_alertas !== undefined ? data.total_alertas : alertas.length;
+
+  // Renderizar el Resumen Ejecutivo mitigando fallas de nombres de variables
+  const textoResumen = resumen.resumen_ejecutivo || resumen.resumen || data.resumen_ejecutivo || 'Análisis completado exitosamente de acuerdo con las leyes vigentes en Bolivia.';
+
+  const nivel = (resumen.nivel_riesgo_global || 'bajo').toLowerCase();
+  const colores = { bajo: 'var(--green)', medio: 'var(--yellow)', alto: 'var(--red)' };
+  
+  document.getElementById('stats-strip').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Cláusulas analizadas</div><div class="stat-value" style="color:var(--blue)">${clausulas_analizadas}</div></div>
+    <div class="stat-card"><div class="stat-label">Hallazgos</div><div class="stat-value" style="color:${total_alertas > 0 ? 'var(--yellow)' : 'var(--green)'}">${total_alertas}</div></div>
+    <div class="stat-card"><div class="stat-label">Nivel de riesgo</div><div class="stat-value" style="color:${colores[nivel] || 'var(--text)'}">${nivel.charAt(0).toUpperCase() + nivel.slice(1)}</div></div>`;
+
+  const iconos = { bajo:'ti-circle-check', medio:'ti-alert-triangle', alto:'ti-alert-octagon' };
+  const labels  = { bajo:'Riesgo bajo', medio:'Riesgo medio', alto:'Riesgo alto' };
+  
+  document.getElementById('risk-global').innerHTML = `
+    <div class="risk-circle ${nivel}"><i class="ti ${iconos[nivel] || 'ti-alert-circle'}"></i></div>
+    <div>
+      <p class="risk-label">Nivel global conforme al Marco Inmobiliario de Bolivia</p>
+      <p class="risk-value">${labels[nivel] || 'Analizado'}</p>
+      <p class="risk-just">${resumen.justificacion_nivel || resumen.justificacion || ''}</p>
+    </div>`;
+
+  document.getElementById('summary-card').innerHTML = `
+    <div class="card-head"><i class="ti ti-file-description"></i>Resumen ejecutivo</div>
+    <p>${textoResumen}</p>`;
+
+  const sec = document.getElementById('alertas-section');
+  if (alertas.length === 0) {
+    sec.innerHTML = `<div class="empty-state">
+      <i class="ti ti-circle-check"></i>
+      <h3>No se detectaron cláusulas riesgosas</h3>
+      <p>El contrato se alinea correctamente con la Ley del Inquilinato boliviana.<br>De todas formas, sugerimos una revisión humana para mayor seguridad.</p>
+    </div>`;
+  } else {
+    sec.innerHTML = `<div class="section-title">Alertas detectadas <span class="count-badge">${alertas.length}</span></div>`;
+    alertas.forEach(a => {
+      const nv = (a.nivel || 'medio').toLowerCase();
+      const div = document.createElement('div');
+      div.className = 'alert-card';
+      div.innerHTML = `
+        <div class="alert-header" onclick="this.parentElement.classList.toggle('open')">
+          <span class="level-dot ${nv}"></span>
+          <span class="alert-criterio">${a.criterio || 'Cláusula observada'}</span>
+          <span class="alert-nivel ${nv}">${nv.charAt(0).toUpperCase() + nv.slice(1)}</span>
+          <i class="ti ti-chevron-down alert-chevron"></i>
+        </div>
+        <div class="alert-body">
+          <div class="clausula-original">${resaltar(a.clausula_original || '', a.fragmento_clave || '')}</div>
+          <p class="explicacion">${a.explicacion || ''}</p>
+          ${a.ley_violada ? `<div class="ley-tag"><i class="ti ti-scale"></i>Amparo legal: ${a.ley_violada}</div>` : ''}
+          ${a.pregunta_negociacion ? `<div class="pregunta-neg"><i class="ti ti-help-circle"></i>${a.pregunta_negociacion}</div>` : ''}
+        </div>`;
+      sec.appendChild(div);
+    });
+  }
+
+  const preguntas = resumen.preguntas_negociacion || data.preguntas_negociacion || [];
+  const secQ = document.getElementById('questions-section');
+  if (preguntas.length > 0) {
+    secQ.style.display = 'block';
+    secQ.innerHTML = `<div class="card-head"><i class="ti ti-messages"></i>Preguntas sugeridas para la negociación</div>
+      ${preguntas.map(q => `<div class="q-item"><i class="ti ti-chevron-right"></i>${q}</div>`).join('')}`;
+  } else {
+    secQ.style.display = 'none';
+  }
+
+  document.getElementById('warning-box').innerHTML = `
+    <i class="ti ti-alert-triangle"></i>
+    <span><strong>Análisis informativo automatizado.</strong> Base regulatoria referencial: Ley del Inquilinato de 1959, Código Procesal Civil y Ley N° 1342 de Bolivia.</span>`;
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior:'smooth' });
+}
+
+function resaltar(texto, frag) {
+  if (!frag || frag.length < 4) return texto;
+  try {
+    return texto.replace(new RegExp(frag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
+      m => `<span class="fragmento-clave">${m}</span>`);
+  } catch { return texto; }
+}
+
+function resetear() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('upload-section').style.display = 'block';
+  limpiarSeleccion();
+  document.getElementById('upload-title').textContent = 'Arrastra tus fotos o documentos aquí';
+  document.getElementById('upload-sub').textContent = 'o haz clic para seleccionar archivos';
+  document.getElementById('texto-directo').value = '';
+  document.getElementById('file-input').value = '';
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function mostrarError(msg) {
+  document.getElementById('error-msg').innerHTML = msg;
+  document.getElementById('error-box').style.display = 'block';
+}
+function ocultarError() { document.getElementById('error-box').style.display = 'none'; }
+</script>
+</body>
+</html>
